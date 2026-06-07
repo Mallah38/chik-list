@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YASSIN TRADING </title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:#fff;
+    padding:20px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:15px;
+    margin-bottom:25px;
+}
+
+.card{
+    background:#1e293b;
+    padding:15px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.card h2{
+    font-size:28px;
+    margin-top:10px;
+}
+
+.form-box{
+    background:#1e293b;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:25px;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:12px;
+}
+
+input,select{
+    width:100%;
+    padding:10px;
+    border:none;
+    border-radius:6px;
+    background:#334155;
+    color:white;
+}
+
+.checks{
+    margin-top:15px;
+}
+
+.checks label{
+    display:block;
+    margin-bottom:8px;
+}
+
+button{
+    background:#22c55e;
+    color:white;
+    border:none;
+    padding:12px 20px;
+    border-radius:8px;
+    cursor:pointer;
+    margin-top:15px;
+}
+
+button:hover{
+    opacity:.9;
+}
+
+#rrDisplay{
+    margin-top:10px;
+    font-size:18px;
+    font-weight:bold;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #334155;
+    padding:10px;
+    text-align:center;
+}
+
+th{
+    background:#334155;
+}
+
+img.thumb{
+    width:80px;
+    border-radius:6px;
+}
+
+.delete-btn{
+    background:#ef4444;
+    padding:8px 12px;
+    border:none;
+    border-radius:5px;
+    color:white;
+    cursor:pointer;
+}
+
+.journal{
+    overflow-x:auto;
+    background:#1e293b;
+    padding:15px;
+    border-radius:10px;
+}
+
+@media(max-width:768px){
+    table{
+        font-size:12px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>ICT Trading Journal</h1>
+
+<div class="cards">
+    <div class="card">
+        <p>Total Trades</p>
+        <h2 id="totalTrades">0</h2>
+    </div>
+
+    <div class="card">
+        <p>Wins</p>
+        <h2 id="wins">0</h2>
+    </div>
+
+    <div class="card">
+        <p>Losses</p>
+        <h2 id="losses">0</h2>
+    </div>
+
+    <div class="card">
+        <p>Win Rate</p>
+        <h2 id="winRate">0%</h2>
+    </div>
+</div>
+
+<div class="form-box">
+
+<h2>Ajouter Trade</h2>
+
+<div class="form-grid">
+
+<input type="text" id="pair" placeholder="Pair (XAUUSD)">
+    
+<select id="type">
+<option>BUY</option>
+<option>SELL</option>
+</select>
+
+<input type="number" id="entry" placeholder="Entry">
+
+<input type="number" id="sl" placeholder="Stop Loss">
+
+<input type="number" id="tp" placeholder="Take Profit">
+
+<select id="result">
+<option>WIN</option>
+<option>LOSS</option>
+</select>
+
+<input type="file" id="screenshot" accept="image/*">
+
+</div>
+
+<div class="checks">
+
+<label>
+<input type="checkbox" id="sweep">
+ Sweep Confirmé
+</label>
+
+<label>
+<input type="checkbox" id="shift">
+ Market Structure Shift
+</label>
+
+<label>
+<input type="checkbox" id="breaker">
+ Breaker Block
+</label>
+
+</div>
+
+<div id="rrDisplay">RR : 0</div>
+
+<button onclick="saveTrade()">Enregistrer Trade</button>
+
+</div>
+
+<div class="journal">
+
+<h2 style="margin-bottom:15px;">Journal</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Date</th>
+<th>Pair</th>
+<th>Type</th>
+<th>RR</th>
+<th>Result</th>
+<th>Setup</th>
+<th>Screenshot</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="journalBody"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+let imageBase64 = "";
+
+document.getElementById("screenshot")
+.addEventListener("change", function(e){
+
+const file = e.target.files[0];
+
+if(!file) return;
+
+const reader = new FileReader();
+
+reader.onload = function(event){
+imageBase64 = event.target.result;
+};
+
+reader.readAsDataURL(file);
+
+});
+
+["entry","sl","tp","type"].forEach(id=>{
+document.getElementById(id)
+.addEventListener("input",calculateRR);
+});
+
+function calculateRR(){
+
+const type=document.getElementById("type").value;
+
+const entry=parseFloat(document.getElementById("entry").value);
+
+const sl=parseFloat(document.getElementById("sl").value);
+
+const tp=parseFloat(document.getElementById("tp").value);
+
+if(!entry || !sl || !tp){
+document.getElementById("rrDisplay").innerText="RR : 0";
+return;
+}
+
+let risk,reward;
+
+if(type==="BUY"){
+
+risk=Math.abs(entry-sl);
+reward=Math.abs(tp-entry);
+
+}else{
+
+risk=Math.abs(sl-entry);
+reward=Math.abs(entry-tp);
+
+}
+
+const rr=(reward/risk).toFixed(2);
+
+document.getElementById("rrDisplay").innerText=
+"RR : "+rr;
+
+return rr;
+}
+
+function saveTrade(){
+
+const pair=document.getElementById("pair").value;
+
+if(pair===""){
+alert("Entrer une paire");
+return;
+}
+
+const trade={
+
+date:new Date().toLocaleString(),
+
+pair,
+
+type:document.getElementById("type").value,
+
+entry:document.getElementById("entry").value,
+
+sl:document.getElementById("sl").value,
+
+tp:document.getElementById("tp").value,
+
+rr:calculateRR(),
+
+result:document.getElementById("result").value,
+
+sweep:document.getElementById("sweep").checked,
+
+shift:document.getElementById("shift").checked,
+
+breaker:document.getElementById("breaker").checked,
+
+image:imageBase64
+
+};
+
+const trades=
+JSON.parse(localStorage.getItem("trades")) || [];
+
+trades.push(trade);
+
+localStorage.setItem(
+"trades",
+JSON.stringify(trades)
+);
+
+loadTrades();
+
+clearForm();
+}
+
+function clearForm(){
+
+document.getElementById("pair").value="";
+document.getElementById("entry").value="";
+document.getElementById("sl").value="";
+document.getElementById("tp").value="";
+document.getElementById("sweep").checked=false;
+document.getElementById("shift").checked=false;
+document.getElementById("breaker").checked=false;
+document.getElementById("screenshot").value="";
+imageBase64="";
+calculateRR();
+
+}
+
+function loadTrades(){
+
+const trades=
+JSON.parse(localStorage.getItem("trades")) || [];
+
+const body=
+document.getElementById("journalBody");
+
+body.innerHTML="";
+
+let wins=0;
+let losses=0;
+
+trades.forEach((trade,index)=>{
+
+if(trade.result==="WIN") wins++;
+else losses++;
+
+const row=`
+<tr>
+
+<td>${trade.date}</td>
+
+<td>${trade.pair}</td>
+
+<td>${trade.type}</td>
+
+<td>${trade.rr}</td>
+
+<td>${trade.result}</td>
+
+<td>
+${trade.sweep ? '✔' : '✖'}
+${trade.shift ? ' ✔' : ' ✖'}
+${trade.breaker ? ' ✔' : ' ✖'}
+</td>
+
+<td>
+${trade.image
+? `<img src="${trade.image}" class="thumb">`
+: '-'}
+</td>
+
+<td>
+<button
+class="delete-btn"
+onclick="deleteTrade(${index})">
+Delete
+</button>
+</td>
+
+</tr>
+`;
+
+body.innerHTML+=row;
+
+});
+
+document.getElementById("totalTrades")
+.innerText=trades.length;
+
+document.getElementById("wins")
+.innerText=wins;
+
+document.getElementById("losses")
+.innerText=losses;
+
+const winRate=
+trades.length
+? ((wins/trades.length)*100).toFixed(1)
+: 0;
+
+document.getElementById("winRate")
+.innerText=winRate+"%";
+
+}
+
+function deleteTrade(index){
+
+const trades=
+JSON.parse(localStorage.getItem("trades")) || [];
+
+trades.splice(index,1);
+
+localStorage.setItem(
+"trades",
+JSON.stringify(trades)
+);
+
+loadTrades();
+
+}
+
+loadTrades();
+
+</script>
+
+</body>
+</html>
